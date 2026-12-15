@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- chore(deps): update dependency phpstan/phpstan to v2.4.0 (#112)
+- chore(deps): update dependency vlucas/phpdotenv to v5.8.1 (#111)
+
+## [4.4.2.1] - 2026-11-26
+
+- chore(deps): require wp-cli-stubs ^2.12.0.1 and unpin wordpress-stubs 7 (#110)
+- improved: remove stray code fence in CLAUDE.md (#109)
+
+## [4.4.2] - 2026-11-24
+
+- changed: updated stubs for Elementor 4.4.2 (#108)
 - fixed: exclude Elementor's phpcs-rules from stub generation (#107)
 - require captainhook ^5.29.3 and refresh hooks on install (#106)
 - chore(deps): allow php-stubs/wordpress-stubs ^7.0 (#105)
@@ -159,6 +170,8 @@
 - changed: updated stubs for Elementor 3.33.6
 - Initial commit
 
+[4.4.2.1]: https://github.com/artkrsk/elementor-stubs/compare/v4.4.2...v4.4.2.1
+[4.4.2]: https://github.com/artkrsk/elementor-stubs/compare/v4.3.5...v4.4.2
 [4.3.5]: https://github.com/artkrsk/elementor-stubs/compare/v4.3.3...v4.3.5
 [4.3.3]: https://github.com/artkrsk/elementor-stubs/compare/v4.2.4...v4.3.3
 [4.2.4]: https://github.com/artkrsk/elementor-stubs/compare/v4.2.1...v4.2.4

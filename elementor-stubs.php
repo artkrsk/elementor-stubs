@@ -4,7 +4,7 @@
 namespace {
 	// Elementor Free constants
 	if (!defined('ELEMENTOR_VERSION')) {
-		define('ELEMENTOR_VERSION', '4.4.2');
+		define('ELEMENTOR_VERSION', '4.4.3');
 	}
 	if (!defined('ELEMENTOR__FILE__')) {
 		define('ELEMENTOR__FILE__', __FILE__);
@@ -27,7 +27,7 @@ namespace {
 
 	// Elementor Pro constants
 	if (!defined('ELEMENTOR_PRO_VERSION')) {
-		define('ELEMENTOR_PRO_VERSION', '4.4.0');
+		define('ELEMENTOR_PRO_VERSION', '4.4.2');
 	}
 	if (!defined('ELEMENTOR_PRO__FILE__')) {
 		define('ELEMENTOR_PRO__FILE__', __FILE__);
@@ -5258,6 +5258,28 @@ namespace Elementor\Core\Admin {
          * @since 1.0.0
          * @access public
          */
+        /**
+         * Deactivation reasons offered in the feedback dialog.
+         *
+         * The AJAX handler only sends feedback for keys from this list.
+         *
+         * @since 4.4.0
+         * @access public
+         * @static
+         *
+         * @return array Deactivation reasons.
+         */
+        public static function get_deactivate_reasons()
+        {
+        }
+        /**
+         * Print deactivate feedback dialog.
+         *
+         * Fired by `admin_footer` filter.
+         *
+         * @since 1.0.0
+         * @access public
+         */
         public function print_deactivate_feedback_dialog()
         {
         }
@@ -8686,6 +8708,9 @@ namespace Elementor\Core\Common\Modules\Ajax {
         public function get_current_action_data()
         {
         }
+        public function get_requests()
+        {
+        }
         /**
          * Create nonce.
          *
@@ -8792,36 +8817,6 @@ namespace Elementor\Core\Common\Modules\Connect\Apps {
          * @access public
          */
         public function render_admin_widget()
-        {
-        }
-    }
-    class Feedback extends \Elementor\Core\Common\Modules\Connect\Apps\Common_App
-    {
-        const EXPERIMENT_NAME = 'in_editor_feedback';
-        const FEEDBACK_ENDPOINT = 'https://my.elementor.com/feedback/api/v1';
-        public function __construct()
-        {
-        }
-        public function get_title()
-        {
-        }
-        /**
-         * @since 2.3.0
-         * @access protected
-         */
-        protected function get_slug()
-        {
-        }
-        protected function get_base_connect_info()
-        {
-        }
-        protected function get_api_url()
-        {
-        }
-        protected function get_generated_urls($endpoint)
-        {
-        }
-        public function submit($body)
         {
         }
     }
@@ -27416,9 +27411,6 @@ namespace Elementor {
         public static function insert_defaults_options()
         {
         }
-        public static function deactivation()
-        {
-        }
         /**
          * Uninstall Elementor.
          *
@@ -33225,6 +33217,9 @@ namespace Elementor {
         public static function file_get_contents($file, ...$args)
         {
         }
+        public static function get_wp_filesystem(): \WP_Filesystem_Base
+        {
+        }
         public static function get_super_global_value($super_global, $key)
         {
         }
@@ -38143,6 +38138,27 @@ namespace Elementor\Modules\Agents\Classes {
         {
         }
     }
+    class Robots_Txt_Parser
+    {
+        const WILDCARD_AGENT = '*';
+        const FIELD_USER_AGENT = 'user-agent';
+        const FIELD_ALLOW = 'allow';
+        const FIELD_DISALLOW = 'disallow';
+        const FIELD_CONTENT_SIGNAL = 'content-signal';
+        /**
+         * @return array{ wildcard_rules: string[], user_agents: string[] }
+         */
+        public function parse(string $content): array
+        {
+        }
+        /**
+         * @param string   $content Robots.txt content.
+         * @param string[] $tokens  User-agent tokens whose own groups lose their Content-Signal lines.
+         */
+        public function strip_content_signals(string $content, array $tokens): string
+        {
+        }
+    }
     class Scanner_Client
     {
         const DEFAULT_API_URL = 'https://my.elementor.com/apps/api/v1/is-agentic/wordpress/scan';
@@ -40428,9 +40444,14 @@ namespace Elementor\Modules\Agents {
     /**
      * Manages the Elementor Agent Ready block in WordPress's virtual robots.txt.
      *
-     * Adds an Allow rule and a Content-Signal line for every bot the site owner
-     * manages in the Bot access control module. Bots outside that list get no
-     * stanza and fall back to the site's `User-agent: *` rules.
+     * Adds a group with a Content-Signal line for every bot the site owner manages
+     * in the Bot access control module. A crawler that has its own group ignores
+     * `User-agent: *`, so each group repeats the site's `*` rules, unless the site
+     * already defines a group for that bot. A bot with every permission off gets
+     * `Disallow: /`. Bots outside that list get no group and fall back to the
+     * site's `User-agent: *` rules. Content-Signal lines the site already has in a
+     * managed bot's own group are replaced by the admin's choice. The callback runs
+     * at the last filter priority so it sees rules added by SEO plugins.
      *
      * The rules are wrapped in a delimited block so they can be identified and
      * replaced idempotently:
@@ -40448,9 +40469,10 @@ namespace Elementor\Modules\Agents {
     {
         const BLOCK_BEGIN = '# BEGIN Elementor Agent Ready';
         const BLOCK_END = '# END Elementor Agent Ready';
+        const FILTER_PRIORITY = PHP_INT_MAX;
         const SITE_WIDE_CONTENT_SIGNAL = [\Elementor\Modules\Agents\Agent_Ready_Settings::BOT_PERMISSION_SEARCH => true, \Elementor\Modules\Agents\Agent_Ready_Settings::BOT_PERMISSION_AI_INPUT => true, \Elementor\Modules\Agents\Agent_Ready_Settings::BOT_PERMISSION_AI_TRAIN => false];
         const CONTENT_SIGNAL_KEYS = [\Elementor\Modules\Agents\Agent_Ready_Settings::BOT_PERMISSION_SEARCH => 'search', \Elementor\Modules\Agents\Agent_Ready_Settings::BOT_PERMISSION_AI_INPUT => 'ai-input', \Elementor\Modules\Agents\Agent_Ready_Settings::BOT_PERMISSION_AI_TRAIN => 'ai-train'];
-        public function __construct(\Elementor\Modules\Agents\Agent_Ready_Settings $settings)
+        public function __construct(\Elementor\Modules\Agents\Agent_Ready_Settings $settings, ?\Elementor\Modules\Agents\Classes\Robots_Txt_Parser $parser = null)
         {
         }
         /**
@@ -53185,29 +53207,6 @@ namespace Elementor\Modules\Favorites\Types {
         }
     }
 }
-namespace Elementor\Modules\Feedback {
-    class Module extends \Elementor\Core\Base\Module
-    {
-        const DEFAULT_SUBJECT = 'Editor Feedback';
-        public function __construct()
-        {
-        }
-        protected function register_routes()
-        {
-        }
-        protected function handle_submit($request, $additional_cookies = [])
-        {
-        }
-        /**
-         * Retrieve the module name.
-         *
-         * @return string
-         */
-        public function get_name()
-        {
-        }
-    }
-}
 namespace Elementor\Modules\FloatingButtons\AdminMenuItems {
     class Editor_One_Floating_Elements_Menu implements \Elementor\Core\Admin\EditorOneMenu\Interfaces\Menu_Item_Interface
     {
@@ -53460,9 +53459,6 @@ namespace Elementor\Modules\FloatingButtons\Classes\Render {
         {
         }
         protected function render_message_bubble_container(): void
-        {
-        }
-        protected function render_message_bubble_powered_by(): void
         {
         }
         protected function render_message_bubble(): void
@@ -54978,10 +54974,10 @@ namespace Elementor\Modules\ImageLoadingOptimization {
          * This function ensure that buffer if any is flushed before the content is called.
          * This function behaves more like an action than a filter.
          *
-         * @param string $content the content.
-         * @return string We simply return the content from parameter.
+         * @param string|null $content the content.
+         * @return string|null We simply return the content from parameter.
          */
-        public function flush_header_buffer($content)
+        public function flush_header_buffer($content = null)
         {
         }
         /**
@@ -73279,6 +73275,41 @@ namespace ElementorPro\Modules\Attributes\PropsResolver\Transformers\Settings {
     class Pro_Attributes_Transformer extends \Elementor\Modules\AtomicWidgets\PropsResolver\Transformer_Base
     {
         public function transform($value, \Elementor\Modules\AtomicWidgets\PropsResolver\Props_Resolver_Context $context)
+        {
+        }
+    }
+}
+namespace ElementorPro\Modules\Attributes\Utils {
+    // Mirrors Core's custom attribute rules for Core versions that predate them.
+    // Remove once ELEMENTOR_PRO_REQUIRED_CORE_VERSION guarantees Core ships Custom_Attributes_Trust.
+    class Custom_Attributes_Compat
+    {
+        const LAST_EDITOR_META_KEY = '_elementor_data_last_editor';
+        const UNFILTERED_CAPABILITY = 'unfiltered_html';
+        const NAME_PATTERN = '/^[a-zA-Z0-9_-]+$/D';
+        const EVENT_HANDLER_NAME_PATTERN = '/^on[a-z]*$/iD';
+        const BLOCKED_NAME_PREFIXES = ['x-'];
+        const URL_NAMES = ['action', 'formaction', 'href', 'src'];
+        const HTML_NAMES = ['srcdoc'];
+        public static function is_core_supported(): bool
+        {
+        }
+        public static function register_hooks(): void
+        {
+        }
+        public static function record_last_editor($meta_id, $post_id, $meta_key): void
+        {
+        }
+        public static function add_editor_user_settings($settings)
+        {
+        }
+        public static function can_print_unfiltered_in_current_document(): bool
+        {
+        }
+        public static function is_allowed_name($name, bool $allow_unfiltered_names): bool
+        {
+        }
+        public static function sanitize_value(string $name, string $value): string
         {
         }
     }
