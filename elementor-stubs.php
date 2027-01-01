@@ -4,7 +4,7 @@
 namespace {
 	// Elementor Free constants
 	if (!defined('ELEMENTOR_VERSION')) {
-		define('ELEMENTOR_VERSION', '4.4.3');
+		define('ELEMENTOR_VERSION', '4.4.6');
 	}
 	if (!defined('ELEMENTOR__FILE__')) {
 		define('ELEMENTOR__FILE__', __FILE__);
@@ -655,7 +655,7 @@ namespace Elementor\App\Modules\ImportExportCustomization\Data {
         public static function success(array $data, array $meta = []): \WP_REST_Response
         {
         }
-        public static function error(string $code, $message, array $meta = []): \WP_REST_Response
+        public static function error(string $code, $message, array $meta = [], int $status_code = 500): \WP_REST_Response
         {
         }
     }
@@ -1742,6 +1742,9 @@ namespace Elementor\App\Modules\ImportExportCustomization {
         public static function resolve_label_conflict(string $label, array $existing_labels, int $max_length = 50): string
         {
         }
+        public static function can_activate_theme(string $theme_slug): bool
+        {
+        }
     }
     class Wp_Cli extends \WP_CLI_Command
     {
@@ -2683,6 +2686,9 @@ namespace Elementor\App\Modules\ImportExport {
         {
         }
         public static function update_space_between_widgets_values($space_between_widgets)
+        {
+        }
+        public static function can_activate_theme(string $theme_slug): bool
         {
         }
     }
@@ -4489,6 +4495,18 @@ namespace Elementor\App\Modules\Onboarding {
         {
         }
         public static function flush_event_queue(): void
+        {
+        }
+    }
+    class Onboarding_Flow_Assets
+    {
+        const TRANSIENT_KEY = '_elementor_onboarding_flow_assets';
+        const FLOW_VARIANT_EXISTING = 'existing';
+        const FLOW_VARIANT_CHOICE_AFTER_THEME = 'choice_after_theme';
+        const FLOW_VARIANT_CHOICE_AFTER_CONNECT = 'choice_after_connect';
+        const KNOWN_FLOW_VARIANTS = [self::FLOW_VARIANT_EXISTING, self::FLOW_VARIANT_CHOICE_AFTER_THEME, self::FLOW_VARIANT_CHOICE_AFTER_CONNECT];
+        const SUPPORTED_FLOW_VARIANTS = [self::FLOW_VARIANT_EXISTING];
+        public static function get_editor_config(): array
         {
         }
     }
@@ -9162,13 +9180,34 @@ namespace Elementor\Core\Common\Modules\EventTracker {
     }
 }
 namespace Elementor\Core\Common\Modules\EventsManager {
+    /**
+     * Forwards onboarding events to GA4 through the Measurement Protocol, server-side.
+     *
+     * The api_secret is never exposed to the browser - it is attached here, on the server, so the
+     * presence of a secret is also the feature's activation switch: with an empty secret this client
+     * silently no-ops and nothing leaves the site (see Module::can_send_ga4_events()).
+     */
+    class Ga4_Measurement_Protocol_Client
+    {
+        const REQUEST_TIMEOUT = 3;
+        /**
+         * @param string $client_id A stable per-device id supplied by the browser.
+         * @param array  $events    GA4 event items ([ 'name' => ..., 'params' => [ ... ] ]).
+         * @param array  $context   Optional 'user_id' and 'ip_override', both owned by the server.
+         */
+        public static function send(string $client_id, array $events, array $context = []): bool
+        {
+        }
+    }
     class Module extends \Elementor\Core\Base\Module
     {
         const EXPERIMENT_NAME = 'editor_events';
-        const DEFAULT_SESSION_RECORDING_PERCENT = 0;
         const REMOTE_MIXPANEL_CONFIG_URL = 'https://assets.elementor.com/mixpanel/v1/mixpanel.json';
         const API_UPSTREAM_HOST = 'https://api-eu.mixpanel.com';
         const LIBS_UPSTREAM_HOST = 'https://cdn.mxpnl.com/libs';
+        const GA4_MP_HOST = 'https://www.google-analytics.com';
+        const GA4_MP_PATH = '/mp/collect';
+        const GA4_DEFAULT_MEASUREMENT_ID = 'G-JPL9PZFBH9';
         public function __construct()
         {
         }
@@ -9185,6 +9224,22 @@ namespace Elementor\Core\Common\Modules\EventsManager {
         {
         }
         public static function can_send_events(): bool
+        {
+        }
+        /**
+         * GA4 forwarding rides on the same opt-in as Mixpanel, and additionally on a provisioned
+         * api_secret. The empty-secret default keeps the whole feature inert until it is activated.
+         */
+        public static function can_send_ga4_events(): bool
+        {
+        }
+        public static function get_ga4_api_secret(): string
+        {
+        }
+        public static function get_ga4_measurement_id(): string
+        {
+        }
+        public static function get_connect_user_id()
         {
         }
         public static function get_mixpanel_api_host()
@@ -9213,6 +9268,42 @@ namespace Elementor\Core\Common\Modules\EventsManager\RestApi {
         {
         }
         public function maybe_serve_raw_response($served, $result)
+        {
+        }
+    }
+    /**
+     * Accepts onboarding GA4 events from the browser and forwards them through the Measurement
+     * Protocol on the server, where the api_secret, the connect user id and the user IP are attached.
+     *
+     * The route shares the elementor/v1/events/ prefix, so the nonce bypass registered by
+     * Events_Proxy_REST_API already covers it - required because the browser delivers these with
+     * navigator.sendBeacon, which cannot carry an X-WP-Nonce header.
+     */
+    class Ga4_Proxy_REST_API
+    {
+        const API_NAMESPACE = 'elementor/v1';
+        const API_BASE = 'events';
+        const ROUTE = 'ga4';
+        const MAX_BODY_BYTES = 64 * KB_IN_BYTES;
+        const MAX_CLIENT_ID_LENGTH = 256;
+        const MAX_EVENTS = 25;
+        /**
+         * Only the two onboarding event names the spec defines may be forwarded. Anything else is
+         * rejected, so a logged-in caller cannot use this route to push arbitrary events into GA4.
+         */
+        const ALLOWED_EVENTS = ['page_view', 'element_click'];
+        /**
+         * Only the spec's param names are forwarded; unknown keys are dropped. This keeps the route
+         * from being used to smuggle arbitrary custom dimensions into the property.
+         */
+        const ALLOWED_PARAMS = ['session_id', 'engagement_time_msec', 'funnel', 'type', 'section', 'element_name', 'outcome', 'step', 'step_name', 'page_location', 'page_url_raw', 'english_text', 'level_1', 'additional_description', 'flow_variant'];
+        public function register_hooks()
+        {
+        }
+        public static function get_collect_url(): string
+        {
+        }
+        public function collect(\WP_REST_Request $request): \WP_REST_Response
         {
         }
     }
@@ -18629,6 +18720,18 @@ namespace Elementor\Core\Utils\ImportExport {
     }
 }
 namespace Elementor\Core\Utils {
+    class Link_Attributes_Filter
+    {
+        const SETTING_KEY = 'custom_attributes';
+        const DELIMITER = ',';
+        const RESERVED_NAME_PREFIXES = ['data-elementor-', 'data-e-', 'data-action-link', 'data-wp-', 'data-element_type', 'data-widget_type', 'data-settings'];
+        public static function set_stored_post_ids(array $post_ids): void
+        {
+        }
+        public static function filter_elements(array $elements): array
+        {
+        }
+    }
     class Plugins_Manager
     {
         public function __construct($upgrader = null)
@@ -31751,6 +31854,9 @@ namespace Elementor\TemplateLibrary {
          * @return \WP_Error WordPress error if template export failed.
          */
         public function export_template($template_id)
+        {
+        }
+        protected function halt_export(): void
         {
         }
         /**
@@ -65676,6 +65782,9 @@ namespace Elementor\Modules\WpRest\Classes {
         {
         }
         public function sanitize_elementor_data($value)
+        {
+        }
+        public function set_stored_link_attributes_source($prepared_post, $request)
         {
         }
         public function sanitize_page_settings($value)
