@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- chore(deps): update dependency phpstan/phpstan to v2.4.1 (#115)
+- chore(deps): update dependency captainhook/captainhook to v5.29.4 (#114)
+
+## [4.4.3] - 2026-12-15
+
+- changed: updated stubs for Elementor 4.4.3 (#113)
 - chore(deps): update dependency phpstan/phpstan to v2.4.0 (#112)
 - chore(deps): update dependency vlucas/phpdotenv to v5.8.1 (#111)
 
@@ -170,6 +176,7 @@
 - changed: updated stubs for Elementor 3.33.6
 - Initial commit
 
+[4.4.3]: https://github.com/artkrsk/elementor-stubs/compare/v4.4.2.1...v4.4.3
 [4.4.2.1]: https://github.com/artkrsk/elementor-stubs/compare/v4.4.2...v4.4.2.1
 [4.4.2]: https://github.com/artkrsk/elementor-stubs/compare/v4.3.5...v4.4.2
 [4.3.5]: https://github.com/artkrsk/elementor-stubs/compare/v4.3.3...v4.3.5
